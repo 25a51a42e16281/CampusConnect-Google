@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}My Visitor Pass – CampusConnect AI{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container">
+  <h1>My visitor pass</h1>
+  <p>Keep this page open. Your personalized navigation map opens automatically when security approves your request. No security login is needed.</p>
+</div></section>
+<div class="container">
+  <div class="card" style="max-width: 720px; margin: 32px auto 64px;">
+    <div class="pass-header"><strong>Pass code: {{ visitor.pass_code }}</strong></div>
+    <p>Department: {{ visitor.department }}</p>
+    <p>Status: <strong data-status-url="{{ url_for('visitor_status_api', pass_code=visitor.pass_code) }}" data-auto-navigation="{{ 'false' if request.args.get('stay') == '1' else 'true' }}" aria-live="polite">{{ visitor.status | upper }}</strong></p>
+    <p id="status-message" aria-live="polite"></p>
+    <div id="my-route-link" {% if visitor.status not in ['Approved','Checked In'] %}style="display:none"{% endif %}>
+      <a class="btn btn-primary" href="{{ url_for('visitor_route',pass_code=visitor.pass_code) }}">Open My Navigation Map</a>
+      <p class="card-subtitle">Main Gate → Block → Floor → Room. Check in at the gate before proceeding. Demo layout.</p>
+    </div>
+    <a class="btn btn-outline" href="{{ url_for('index') }}">Back to Home</a>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/visitor_status.js') }}"></script>
+{% endblock %}

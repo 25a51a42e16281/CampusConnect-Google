@@ -1,0 +1,27 @@
+{
+  "mode": "demo",
+  "buildings": {
+    "A": {"name":"Admin Block A","box":[30,55,260,170],"entrance":[160,225],"floors":{"0":[["ADM-01","Admissions Office"],["ACC-02","Accounts Office"],["REC-03","Visitor Reception & Certificates"]],"1":[["PRI-101","Principal's Office"]]}},
+    "B": {"name":"Tech Tower B","box":[370,55,260,170],"entrance":[500,225],"floors":{"0":[["IT-003","IT Department Reception"]],"1":[["DS-103","Data Science Reception"]],"2":[["CSE-204","Computer Science Reception"],["ECE-205","Electronics Reception"]]}},
+    "C": {"name":"Academic Block C","box":[710,55,260,170],"entrance":[840,225],"floors":{"0":[["ME-003","Mechanical Engineering Reception"]],"1":[["SEM-102","Faculty Seminar Hall"]]}},
+    "L": {"name":"Knowledge Center","box":[30,405,260,145],"entrance":[160,405],"floors":{"0":[["LIB-00","Library Reception"]]}},
+    "W": {"name":"Cultural Wing","box":[710,405,260,145],"entrance":[840,405],"floors":{"0":[["AUD-01","Auditorium Entrance Desk"]]}}
+  },
+  "department_rooms": {
+    "Admissions Department":"ADM-01",
+    "Accounts Department":"ACC-02",
+    "Principal's Office":"PRI-101",
+    "Administration Office":"REC-03",
+    "Administration":"REC-03",
+    "Computer Science":"CSE-204",
+    "Electronics & Communication":"ECE-205",
+    "Mechanical Engineering":"ME-003",
+    "Information Technology":"IT-003",
+    "Data Science":"DS-103",
+    "Library & Knowledge Center":"LIB-00",
+    "Campus Events":"AUD-01"
+  },
+  "faculty_rooms": {},
+  "gate": [500,580],
+  "junction_y": 330
+}

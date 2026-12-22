@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}QR Access – CampusConnect AI{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a>
+      <span>/</span>
+      <span>QR-Based Website Access</span>
+    </div>
+    <div class="page-hero-row">
+      <div>
+        <h1>QR-Based Website Access</h1>
+        <p>Scan or print this QR code at the campus gate so guests and members can open CampusConnect AI on their phones.</p>
+      </div>
+      <a href="{{ url_for('index') }}" class="btn btn-outline btn-sm">&larr; Back to Home</a>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="qr-layout">
+    <div class="qr-frame">
+      <img src="{{ url_for('qr_code_svg', target=target_path) }}" alt="CampusConnect AI QR Code" />
+      <strong style="color: var(--navy); font-size: 0.95rem;">Scan to Open Portal</strong>
+      <div class="url-box mono">{{ target_url }}</div>
+      <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+        <a href="{{ url_for('qr_code_svg', target=target_path) }}" download="campusconnect-qr.svg" class="btn btn-primary btn-sm">Download SVG</a>
+        <button type="button" onclick="window.print()" class="btn btn-outline btn-sm">Print Card</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Choose QR Destination</h2>
+      <p class="card-subtitle">Generate a dedicated QR code for the main portal or directly for any check-in workflow.</p>
+
+      <div class="quick-prompts" style="gap: 10px; margin-bottom: 22px;">
+        <a href="{{ url_for('qr_access', target='/') }}" class="btn {% if target_path == '/' %}btn-navy{% else %}btn-outline{% endif %} btn-sm">Homepage</a>
+        <a href="{{ url_for('qr_access', target='/student') }}" class="btn {% if target_path == '/student' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">Student Check-In</a>
+        <a href="{{ url_for('qr_access', target='/faculty') }}" class="btn {% if target_path == '/faculty' %}btn-navy{% else %}btn-outline{% endif %} btn-sm">Faculty Check-In</a>
+        <a href="{{ url_for('qr_access', target='/visitor') }}" class="btn {% if target_path == '/visitor' %}btn-teal{% else %}btn-outline{% endif %} btn-sm">Visitor Registration</a>
+        <a href="{{ url_for('qr_access', target='/navigation') }}" class="btn {% if target_path == '/navigation' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">Campus Map</a>
+      </div>
+
+      <h3 style="margin: 0 0 8px; font-size: 1rem; color: var(--navy);">How to use at the campus gate</h3>
+      <ul class="feature-list" style="margin-bottom: 0;">
+        <li><span class="feature-dot"></span>Place the printed QR standee at Main Gate reception kiosks.</li>
+        <li><span class="feature-dot"></span>Visitors scan with any smartphone camera to register without waiting in line.</li>
+        <li><span class="feature-dot"></span>For mobile scanning on the same Wi-Fi, run Flask on your local network IP in Stage 2.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

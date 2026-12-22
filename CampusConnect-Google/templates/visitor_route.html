@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}My Navigation Map – CampusConnect AI{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/indoor_navigation.css') }}">
+<section class="page-hero"><div class="container">
+  {% if officer_view %}
+  <a href="{{ url_for('security_dashboard') }}" class="route-back">← Back to Security Dashboard</a>
+  <p style="margin:4px 0">Security route preview · {{ visitor.pass_code }}</p>
+  {% else %}
+  <a href="{{ url_for('visitor_status_page',pass_code=visitor.pass_code,stay=1) }}" class="route-back">← My Visitor Pass</a>
+  {% endif %}
+  <h1>Navigate to your destination</h1><p>Follow the highlighted route, using the signboards at each waypoint.</p>
+</div></section>
+<div class="container route-shell" id="route-app" data-status-url="{{ url_for('security_navigation_status', visitor_id=visitor.id) if officer_view else url_for('visitor_status_api',pass_code=visitor.pass_code) }}" data-tts-url="{{ url_for('tts_fallback') }}">
+  <div class="route-warning"><strong>Demo campus layout — not real directions.</strong> Room names, floors and paths are illustrative. Confirm the actual location with campus staff. Progress is manual, not GPS tracking.</div>
+  <p id="route-live-status" role="status" class="route-status"></p>
+  <div id="route-content">
+    {% set d = route.destination %}
+    <section class="route-destination card">
+      <div><small>DESTINATION · {{ visitor.department }}</small><h2>{{ d.name }}</h2>
+        <p>{{ d.building }} · {{ d.floor_label }} · Room {{ d.code }}</p>
+        {% if visitor.host_name %}<p>Person to meet: {{ visitor.host_name }}</p>{% endif %}
+        <p class="route-muted">For an unmapped host, this is the department reception, not their private office.</p>
+      </div>
+      <div class="room-number"><small>ROOM</small><strong>{{ d.code }}</strong></div>
+    </section>
+    <div class="route-layout">
+      <section class="card route-map-card">
+        <div class="route-steps" role="group" aria-label="Route stage">
+          <button class="route-step selected" data-step="0" type="button">1 · Campus</button>
+          <button class="route-step" data-step="1" type="button">2 · Floor</button>
+          <button class="route-step" data-step="2" type="button">3 · Room</button>
+        </div>
+        <div class="route-map-panel" data-panel="0">
+          <h3>Main Gate → {{ d.building }}</h3>
+          <svg class="route-map" viewBox="0 0 1000 660" role="img" aria-label="Illustrative campus map showing the route from the main gate to {{ d.building }}">
+            <rect x="0" y="0" width="1000" height="660" rx="22" fill="#eaf4ef"/>
+            <path d="M50 {{ route.junction }} H950 M{{ route.gate[0] }} {{ route.gate[1] }} V{{ route.junction }}" stroke="#fff" stroke-width="66" fill="none" stroke-linecap="round"/>
+            {% for id,b in route.buildings.items() %}
+            <path d="M{{ b.entrance[0] }} {{ b.entrance[1] }} V{{ route.junction }}" stroke="#fff" stroke-width="42"/>
+            <rect x="{{ b.box[0] }}" y="{{ b.box[1] }}" width="{{ b.box[2] }}" height="{{ b.box[3] }}" rx="12" fill="{{ '#dbeafe' if id==d.block else '#fff' }}" stroke="{{ '#2557d6' if id==d.block else '#c4d3ce' }}" stroke-width="{{ 4 if id==d.block else 2 }}"/>
+            <text x="{{ b.box[0]+b.box[2]/2 }}" y="{{ b.box[1]+b.box[3]/2 - 6 }}" text-anchor="middle" fill="#132d47" font-size="21" font-weight="700">{{ b.name }}</text>
+            <text x="{{ b.box[0]+b.box[2]/2 }}" y="{{ b.box[1]+b.box[3]/2 + 23 }}" text-anchor="middle" fill="#506481" font-size="18">Block {{ id }}</text>
+            {% endfor %}
+            <text x="50" y="295" fill="#547364" font-size="20">Central walkway</text>
+            <polyline points="{% for p in route.path %}{{ p[0] }},{{ p[1] }} {% endfor %}" fill="none" stroke="#2557d6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+            {% for p in [route.gate,route.entrance] %}<circle cx="{{ p[0] }}" cy="{{ p[1] }}" r="16" fill="{{ '#0d9488' if loop.first else '#2557d6' }}" stroke="white" stroke-width="5"/>{% endfor %}
+            <text x="{{ route.gate[0] }}" y="{{ route.gate[1]+40 }}" text-anchor="middle" font-size="25" font-weight="800" fill="#105f50">MAIN GATE</text>
+            <text x="960" y="35" font-size="19" font-weight="700" fill="#547364" text-anchor="end">↑ N</text>
+          </svg>
+        </div>
+        <div class="route-map-panel" data-panel="1" hidden>
+          <h3>{{ d.building }} → {{ d.floor_label }}</h3>
+          <div class="floor-stack">
+            {% for n in route.floors %}
+              <div class="floor-level {% if n==d.floor %}target-floor{% endif %}">
+                <strong>{{ 'Ground Floor' if n==0 else 'Floor ' ~ n }}</strong><span>{{ 'Destination floor' if n==d.floor else ('Main entrance / lobby' if n==0 else '') }}</span>
+                {% if n==d.floor %}<span class="floor-dot">●</span>{% endif %}
+              </div>
+            {% endfor %}
+            <p class="route-muted">Use the marked stairs or lift, if available. Starting point: building entrance.</p>
+          </div>
+        </div>
+        <div class="route-map-panel" data-panel="2" hidden>
+          <h3>{{ d.floor_label }} → Room {{ d.code }}</h3>
+          <svg class="route-map" viewBox="0 0 1000 480" role="img" aria-label="Illustrative floor plan showing passage from lobby to destination room">
+            <rect x="20" y="35" width="960" height="400" rx="18" fill="#f2f5fa" stroke="#cdd9e9" stroke-width="3"/>
+            {% for r in route.floor_rooms %}
+            <rect x="{{ r.x }}" y="65" width="{{ r.w }}" height="170" rx="7" fill="{{ '#dbeafe' if r.code==d.code else 'white' }}" stroke="{{ '#2557d6' if r.code==d.code else '#c9d5e4' }}" stroke-width="3"/>
+            <text x="{{ r.x+r.w/2 }}" y="127" font-size="26" font-weight="800" fill="#163454" text-anchor="middle">{{r.code}}</text>
+            <foreignObject x="{{r.x+10}}" y="145" width="{{r.w-20}}" height="70"><div xmlns="http://www.w3.org/1999/xhtml" style="font: 18px sans-serif;text-align:center;color:#34516d">{{r.name}}</div></foreignObject>
+            <path d="M{{r.door[0]-25}} 235 h50" stroke="#7c91aa" stroke-width="8"/>
+            {% endfor %}
+            <rect x="40" y="255" width="130" height="112" rx="9" fill="#e0f2f0" stroke="#0d9488" stroke-width="2"/>
+            <text x="105" y="280" font-size="19" font-weight="700" text-anchor="middle" fill="#105f50">Lobby</text>
+            <text x="105" y="346" font-size="16" text-anchor="middle" fill="#105f50">{{ 'Entrance' if d.floor==0 else 'Lift / stairs' }}</text>
+            <rect x="178" y="270" width="775" height="83" rx="10" fill="white"/>
+            <text x="940" y="390" text-anchor="end" font-size="21" fill="#64748b">Main corridor</text>
+            <polyline points="{% for p in route.interior %}{{p[0]}},{{p[1]}} {% endfor %}" fill="none" stroke="#2557d6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="100" cy="310" r="11" fill="#0d9488" stroke="white" stroke-width="3"/>
+            <circle cx="{{route.interior[-1][0]}}" cy="{{route.interior[-1][1]}}" r="12" fill="#2557d6" stroke="white" stroke-width="3"/>
+          </svg>
+        </div>
+        <div class="route-legend"><span><i></i> Highlighted path</span><span><i class="start-dot"></i> Starting waypoint</span><span>Not to scale</span></div>
+      </section>
+      <aside class="card route-instructions">
+        <label for="route-language">Directions language</label>
+        <select id="route-language"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select>
+        <p class="route-muted" id="route-progress">Step 1 of 3</p>
+        <h3 id="route-step-title">Reach the building</h3>
+        <p id="route-instruction" aria-live="polite"></p>
+        <button type="button" class="btn btn-outline" id="route-speak">🔊 Speak directions</button>
+        <p id="route-speech-status" class="route-muted" role="status"></p>
+        <div class="route-buttons">
+          <button type="button" class="btn btn-outline" id="route-prev">Back</button>
+          <button type="button" class="btn btn-primary" id="route-next">Next step →</button>
+        </div>
+        <p class="route-muted">Use Next step when you reach the displayed waypoint. Staff must still record your exit at the gate.</p>
+        <p id="route-arrived" hidden role="status">Route completed manually. Please confirm the room sign and your appointment with campus staff.</p>
+      </aside>
+    </div>
+  </div>
+</div>
+<script type="application/json" id="route-data">{{ route | tojson }}</script>
+<script src="{{ url_for('static',filename='js/indoor_navigation.js') }}"></script>
+{% endblock %}

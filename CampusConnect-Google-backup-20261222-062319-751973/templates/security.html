@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Security Dashboard – CampusConnect AI{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a>
+      <span>/</span>
+      <span>Security Dashboard</span>
+    </div>
+    <div class="page-hero-row">
+      <div>
+        <h1>Security Dashboard</h1>
+        <p>Live gate monitoring, visitor approval controls, and entry/exit audit logs across the campus.</p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('qr_access') }}" class="btn btn-outline btn-sm">QR Gate Code</a>
+        <a href="{{ url_for('index') }}" class="btn btn-navy btn-sm">&larr; Back to Portal</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <!-- KPI Strip -->
+  <div class="stats-grid" style="margin-top: 24px;">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Today's Entries</div>
+        <div class="stat-value">{{ stats.today_entries }}</div>
+      </div>
+      <div class="stat-icon icon-blue" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Pending Visitor Approvals</div>
+        <div class="stat-value">{{ stats.pending_approvals }}</div>
+      </div>
+      <div class="stat-icon icon-amber" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Active Visitors Inside</div>
+        <div class="stat-value">{{ stats.active_visitors }}</div>
+      </div>
+      <div class="stat-icon icon-teal" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Registered Students &amp; Staff</div>
+        <div class="stat-value">{{ stats.total_registered }}</div>
+      </div>
+      <div class="stat-icon icon-emerald" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visitor Approval Queue -->
+  <section class="section">
+    <div class="card">
+      <div class="section-header" style="margin-bottom: 16px;">
+        <div>
+          <h2 class="card-title">Visitor Approval Queue</h2>
+          <p class="card-subtitle" style="margin: 0;">Approve pending visitors, reject unauthorized requests, or mark exits.</p>
+        </div>
+        <a href="{{ url_for('visitor_registration') }}" class="btn btn-outline btn-sm">+ New Visitor</a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pass Code</th>
+              <th>Visitor</th>
+              <th>Purpose &amp; Host</th>
+              <th>Department</th>
+              <th>Lang</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in visitors %}
+              {% set badge_class = 'badge-pending' %}
+              {% if v.status == 'Approved' %}{% set badge_class = 'badge-approved' %}
+              {% elif v.status == 'Rejected' %}{% set badge_class = 'badge-rejected' %}
+              {% elif v.status == 'Checked Out' %}{% set badge_class = 'badge-checked-out' %}{% endif %}
+              <tr>
+                <td class="mono">{{ v.pass_code }}</td>
+                <td>
+                  <strong>{{ v.full_name }}</strong><br />
+                  <small style="color: var(--text-muted);">{{ v.phone }}</small>
+                </td>
+                <td>
+                  {{ v.purpose }}<br />
+                  <small style="color: var(--text-muted);">Host: {{ v.host_name or 'Reception' }}</small>
+                </td>
+                <td>{{ v.department }}</td>
+                <td><span class="mono">{{ v.language | upper }}</span></td>
+                <td><span class="status-badge {{ badge_class }}">{{ v.status }}</span></td>
+                <td>
+                  <div class="action-group">
+                    {% if v.status == 'Pending' %}
+                      <form method="POST" action="{{ url_for('update_visitor_status', visitor_id=v.id, action='approve') }}">
+                        <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                      </form>
+                      <form method="POST" action="{{ url_for('update_visitor_status', visitor_id=v.id, action='reject') }}">
+                        <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                      </form>
+                    {% elif v.status == 'Approved' %}
+                      <form method="POST" action="{{ url_for('update_visitor_status', visitor_id=v.id, action='checkout') }}">
+                        <button type="submit" class="btn btn-outline btn-sm">Check Out</button>
+                      </form>
+                    {% else %}
+                      <span style="font-size: 0.8rem; color: var(--text-muted);">Completed</span>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                  No visitor registrations yet.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Unified Access Logs -->
+  <section class="section">
+    <div class="card">
+      <div class="section-header" style="margin-bottom: 16px; flex-wrap: wrap;">
+        <div>
+          <h2 class="card-title">Recent Entry &amp; Exit Logs</h2>
+          <p class="card-subtitle" style="margin: 0;">Unified timeline stored in SQLite across all campus categories.</p>
+        </div>
+        <div class="filter-tabs" role="tablist" aria-label="Filter logs">
+          <a href="{{ url_for('security_dashboard', filter='all') }}" class="tab-btn {% if active_filter == 'all' %}active{% endif %}">All</a>
+          <a href="{{ url_for('security_dashboard', filter='student') }}" class="tab-btn {% if active_filter == 'student' %}active{% endif %}">Students</a>
+          <a href="{{ url_for('security_dashboard', filter='faculty') }}" class="tab-btn {% if active_filter == 'faculty' %}active{% endif %}">Faculty</a>
+          <a href="{{ url_for('security_dashboard', filter='visitor') }}" class="tab-btn {% if active_filter == 'visitor' %}active{% endif %}">Visitors</a>
+          <a href="{{ url_for('security_dashboard', filter='pending') }}" class="tab-btn {% if active_filter == 'pending' %}active{% endif %}">Pending</a>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Category</th>
+              <th>ID / Pass</th>
+              <th>Name</th>
+              <th>Department</th>
+              <th>Action</th>
+              <th>Status</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              {% set st_class = 'badge-checked-out' %}
+              {% if log.status in ('Approved', 'Checked In') %}{% set st_class = 'badge-checked-in' %}
+              {% elif log.status == 'Pending' %}{% set st_class = 'badge-pending' %}
+              {% elif log.status == 'Rejected' %}{% set st_class = 'badge-rejected' %}{% endif %}
+              <tr>
+                <td style="white-space: nowrap; font-size: 0.83rem;">{{ log.timestamp }}</td>
+                <td><strong>{{ log.person_type }}</strong></td>
+                <td class="mono">{{ log.reference_id }}</td>
+                <td>{{ log.full_name }}</td>
+                <td>{{ log.department }}</td>
+                <td>{{ log.action }}</td>
+                <td><span class="status-badge {{ st_class }}">{{ log.status }}</span></td>
+                <td style="font-size: 0.83rem; color: var(--text-muted);">{{ log.notes }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                  No logs match this filter.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

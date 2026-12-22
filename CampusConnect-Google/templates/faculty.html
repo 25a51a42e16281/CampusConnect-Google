@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Faculty Check-In – CampusConnect AI{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a>
+      <span>/</span>
+      <span>Faculty Check-In</span>
+    </div>
+    <div class="page-hero-row">
+      <div>
+        <h1>Faculty Check-In Portal</h1>
+        <p>Verify your identity using your registered faculty name, faculty ID, and department.</p>
+      </div>
+      <a href="{{ url_for('index') }}" class="btn btn-outline btn-sm">&larr; Back to Home</a>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="panel-grid">
+    <!-- Check-in Form -->
+    <div>
+      {% if result %}
+        <div class="pass-card">
+          <div class="pass-header">
+            <strong>Digital Faculty Pass Recorded</strong>
+            <span class="pass-badge">{{ result.status }}</span>
+          </div>
+          <div class="pass-grid">
+            <div class="pass-field"><span>Faculty Name</span><strong>{{ result.full_name }}</strong></div>
+            <div class="pass-field"><span>Faculty ID</span><strong>{{ result.faculty_id }}</strong></div>
+            <div class="pass-field"><span>Department</span><strong>{{ result.department }}</strong></div>
+            <div class="pass-field"><span>Designation</span><strong>{{ result.designation }}</strong></div>
+            <div class="pass-field"><span>Action</span><strong>{{ result.action }}</strong></div>
+            <div class="pass-field"><span>Timestamp</span><strong>{{ result.timestamp }}</strong></div>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="card">
+        <h2 class="card-title">Verify Faculty Identity</h2>
+        <p class="card-subtitle">All three fields are verified against the registered SQLite faculty table.</p>
+
+        <form method="POST" action="{{ url_for('faculty_checkin') }}">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label for="full_name">Registered Faculty Name <span class="req">*</span></label>
+              <input
+                type="text"
+                id="full_name"
+                name="full_name"
+                placeholder="e.g., Dr. Priya Menon"
+                value="{{ request.form.get('full_name', '') }}"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="faculty_id">Faculty ID <span class="req">*</span></label>
+              <input
+                type="text"
+                id="faculty_id"
+                name="faculty_id"
+                placeholder="e.g., FAC1001"
+                value="{{ request.form.get('faculty_id', '') }}"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="department">Department <span class="req">*</span></label>
+              <select id="department" name="department" required>
+                <option value="">Select Department</option>
+                {% for dept in departments %}
+                  <option value="{{ dept }}" {% if request.form.get('department') == dept %}selected{% endif %}>
+                    {{ dept }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group full">
+              <label>Check-In / Check-Out Action <span class="req">*</span></label>
+              <div class="radio-row">
+                <label class="radio-card">
+                  <input type="radio" name="action" value="Entry" {% if request.form.get('action', 'Entry') == 'Entry' %}checked{% endif %} />
+                  Campus Entry (Check In)
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="action" value="Exit" {% if request.form.get('action') == 'Exit' %}checked{% endif %} />
+                  Campus Exit (Check Out)
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group full">
+              <button type="submit" class="btn btn-navy">
+                Confirm Faculty Check-In
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Demo Registered Faculty -->
+    <div class="card">
+      <h2 class="card-title">Sample Registered Faculty</h2>
+      <p class="card-subtitle">Click <strong>Fill</strong> on any sample faculty member to test quickly.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Department</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in faculty_list %}
+              <tr>
+                <td class="mono">{{ f.faculty_id }}</td>
+                <td>
+                  <strong>{{ f.full_name }}</strong><br />
+                  <small style="color: var(--text-muted);">{{ f.designation }}</small>
+                </td>
+                <td>{{ f.department }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    data-fill-faculty
+                    data-name="{{ f.full_name }}"
+                    data-id="{{ f.faculty_id }}"
+                    data-dept="{{ f.department }}"
+                  >
+                    Fill
+                  </button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

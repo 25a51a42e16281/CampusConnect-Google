@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Campus Navigation – CampusConnect AI{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a>
+      <span>/</span>
+      <span>Campus Navigation</span>
+    </div>
+    <div class="page-hero-row">
+      <div>
+        <h1>Campus Navigation Directory</h1>
+        <p>Demonstration campus directory — illustrative blocks, floors and room codes; not a surveyed campus map. Register as a visitor and open your approved pass for your personal route.</p>
+      </div>
+      <a href="{{ url_for('visitor_registration') }}" class="btn btn-teal btn-sm">Visitor Registration</a>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="card" style="margin-top: 24px; padding: 18px 22px;">
+    <input
+      type="text"
+      id="location-search"
+      placeholder="Search by building, room code, department, or facility (e.g., Library, ADM-01, Tech Tower)..."
+    />
+  </div>
+
+  <div class="location-grid">
+    {% for loc in locations %}
+      <article
+        class="location-card"
+        data-search="{{ (loc.name ~ ' ' ~ loc.code ~ ' ' ~ loc.building ~ ' ' ~ loc.category ~ ' ' ~ loc.directions) | lower }}"
+      >
+        <div class="location-top">
+          <span class="location-code">{{ loc.code }}</span>
+          <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted);">{{ loc.category }}</span>
+        </div>
+        <h3 style="margin: 0 0 6px; font-size: 1.08rem; color: var(--navy);">{{ loc.name }}</h3>
+        <p style="margin: 0 0 10px; font-size: 0.86rem; font-weight: 600; color: var(--primary);">
+          {{ loc.building }} &bull; {{ loc.floor }}
+        </p>
+        <p style="margin: 0; font-size: 0.89rem; color: var(--text-muted);">{{ loc.directions }}</p>
+      </article>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
